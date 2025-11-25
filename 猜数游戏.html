@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>数字竞猜游戏</title>
+  <!-- 引入外部资源 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+  
+  <!-- Tailwind 配置 -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#165DFF',
+            secondary: '#FF7D00',
+            neutral: {
+              100: '#F5F7FA',
+              200: '#E4E7ED',
+              300: '#C0C6CF',
+              400: '#909399',
+              500: '#606266',
+              600: '#303133',
+            }
+          },
+          fontFamily: {
+            inter: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      }
+    }
+  </script>
+  
+  <!-- 自定义工具类 -->
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .content-auto {
+        content-visibility: auto;
+      }
+      .card-shadow {
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+      }
+      .btn-hover {
+        @apply transition-all duration-300 hover:shadow-lg transform hover:-translate-y-0.5;
+      }
+      .input-focus {
+        @apply focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none;
+      }
+    }
+  </style>
+</head>
+<body class="font-inter bg-neutral-100 text-neutral-600 min-h-screen flex flex-col">
+  <!-- 顶部导航栏 -->
+  <header class="bg-white card-shadow sticky top-0 z-50">
+    <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+      <div class="flex items-center space-x-2">
+        <i class="fa fa-bar-chart text-primary text-2xl"></i>
+        <h1 class="text-xl md:text-2xl font-bold text-neutral-600">数字竞猜游戏</h1>
+      </div>
+      <div class="flex items-center space-x-3">
+        <button id="themeToggle" class="p-2 rounded-full hover:bg-neutral-100 transition-colors">
+          <i class="fa fa-moon-o text-neutral-500"></i>
+        </button>
+        <button id="helpBtn" class="p-2 rounded-full hover:bg-neutral-100 transition-colors">
+          <i class="fa fa-question-circle text-neutral-500"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主内容区 -->
+  <main class="flex-grow container mx-auto px-4 py-6 md:py-10">
+    <!-- 游戏规则卡片 -->
+    <section class="bg-white rounded-xl card-shadow p-5 mb-8 transform transition-all hover:shadow-xl">
+      <div class="flex items-start space-x-3">
+        <div class="bg-primary/10 p-2 rounded-lg">
+          <i class="fa fa-info-circle text-primary text-xl"></i>
+        </div>
+        <div>
+          <h2 class="text-lg md:text-xl font-bold text-neutral-600 mb-2">游戏规则</h2>
+          <ul class="space-y-2 text-neutral-500">
+            <li class="flex items-start">
+              <i class="fa fa-check-circle text-primary mt-1 mr-2"></i>
+              <span>每位同学独立选择 [0, 100] 中的一个整数提交</span>
+            </li>
+            <li class="flex items-start">
+              <i class="fa fa-check-circle text-primary mt-1 mr-2"></i>
+              <span>最终获胜者：提交数字最接近所有数字平均值 1/2 的同学</span>
+            </li>
+            <li class="flex items-start">
+              <i class="fa fa-check-circle text-primary mt-1 mr-2"></i>
+              <span>可在讨论区与其他同学交流策略</span>
+            </li>
+            <li class="flex items-start">
+              <i class="fa fa-check-circle text-primary mt-1 mr-2"></i>
+              <span>提交后不可修改，请谨慎选择</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <!-- 左侧：数字提交区 -->
+      <section class="lg:col-span-1 space-y-6">
+        <!-- 身份标识卡片 -->
+        <div class="bg-white rounded-xl card-shadow p-5">
+          <h2 class="text-lg font-bold text-neutral-600 mb-4 flex items-center">
+            <i class="fa fa-user-circle text-primary mr-2"></i>
+            个人信息
+          </h2>
+          <div class="space-y-4">
+            <div>
+              <label for="username" class="block text-sm font-medium text-neutral-500 mb-1">昵称</label>
+              <input 
+                type="text" 
+                id="username" 
+                class="w-full px-4 py-2 border border-neutral-200 rounded-lg input-focus transition-all"
+                placeholder="请输入你的昵称"
+                required
+              >
+            </div>
+            <div>
+              <label for="studentId" class="block text-sm font-medium text-neutral-500 mb-1">学号（可选）</label>
+              <input 
+                type="text" 
+                id="studentId" 
+                class="w-full px-4 py-2 border border-neutral-200 rounded-lg input-focus transition-all"
+                placeholder="请输入你的学号"
+              >
+            </div>
+          </div>
+        </div>
+
+        <!-- 数字提交卡片 -->
+        <div class="bg-white rounded-xl card-shadow p-5">
+          <h2 class="text-lg font-bold text-neutral-600 mb-4 flex items-center">
+            <i class="fa fa-keyboard-o text-primary mr-2"></i>
+            提交数字
+          </h2>
+          <div class="space-y-4">
+            <div>
+              <label for="numberInput" class="block text-sm font-medium text-neutral-500 mb-1">请选择 0-100 之间的整数</label>
+              <div class="flex items-center space-x-3">
+                <input 
+                  type="number" 
+                  id="numberInput" 
+                  min="0" 
+                  max="100" 
+                  step="1"
+                  class="flex-grow px-4 py-3 border border-neutral-200 rounded-lg input-focus transition-all text-lg"
+                  placeholder="输入数字"
+                  required
+                >
+                <input 
+                  type="range" 
+                  id="numberSlider" 
+                  min="0" 
+                  max="100" 
+                  value="50"
+                  class="w-32 h-2 bg-neutral-200 rounded-lg appearance-none cursor-pointer accent-primary"
+                >
+              </div>
+              <p id="numberValue" class="text-center text-primary font-medium mt-2">当前选择：50</p>
+            </div>
+            <button 
+              id="submitBtn" 
+              class="w-full bg-primary text-white py-3 rounded-lg font-medium btn-hover flex items-center justify-center"
+            >
+              <i class="fa fa-paper-plane mr-2"></i>
+              提交数字
+            </button>
+            <div id="submitStatus" class="hidden">
+              <div class="flex items-center justify-center p-3 rounded-lg bg-green-50 text-green-600">
+                <i class="fa fa-check-circle mr-2"></i>
+                <span>提交成功！你的数字：<strong id="submittedNumber"></strong></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 右侧：统计与讨论区 -->
+      <section class="lg:col-span-2 space-y-6">
+        <!-- 数据统计卡片 -->
+        <div class="bg-white rounded-xl card-shadow p-5">
+          <h2 class="text-lg font-bold text-neutral-600 mb-4 flex items-center">
+            <i class="fa fa-pie-chart text-primary mr-2"></i>
+            数据统计
+          </h2>
+          <div class="space-y-6">
+            <!-- 统计概览 -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div class="bg-neutral-50 rounded-lg p-4 text-center">
+                <p class="text-sm text-neutral-500 mb-1">参与人数</p>
+                <p id="participantCount" class="text-2xl font-bold text-primary">0</p>
+              </div>
+              <div class="bg-neutral-50 rounded-lg p-4 text-center">
+                <p class="text-sm text-neutral-500 mb-1">当前平均值</p>
+                <p id="averageValue" class="text-2xl font-bold text-primary">--</p>
+              </div>
+              <div class="bg-neutral-50 rounded-lg p-4 text-center">
+                <p class="text-sm text-neutral-500 mb-1">目标数值</p>
+                <p id="targetValue" class="text-2xl font-bold text-secondary">--</p>
+              </div>
+            </div>
+
+            <!-- 图表区域 -->
+            <div class="h-80">
+              <canvas id="numberDistributionChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- 获胜结果卡片 -->
+        <div class="bg-white rounded-xl card-shadow p-5">
+          <h2 class="text-lg font-bold text-neutral-600 mb-4 flex items-center">
+            <i class="fa fa-trophy text-secondary mr-2"></i>
+            获胜结果
+          </h2>
+          <div id="winnerSection" class="p-4 bg-neutral-50 rounded-lg text-center">
+            <p class="text-neutral-500">等待更多同学提交数字...</p>
+            <div id="winnerResult" class="hidden">
+              <div class="flex flex-col items-center">
+                <div class="w-16 h-16 bg-secondary/10 rounded-full flex items-center justify-center mb-3">
+                  <i class="fa fa-trophy text-2xl text-secondary"></i>
+                </div>
+                <h3 class="text-xl font-bold text-neutral-600 mb-1">获胜数字</h3>
+                <p id="winningNumber" class="text-3xl font-bold text-secondary mb-3">--</p>
+                <p class="text-neutral-500 mb-2">共有 <span id="winnerCount" class="font-bold text-primary">0</span> 位获胜者</p>
+                <div id="winnerList" class="w-full max-w-md mt-3">
+                  <!-- 获胜者列表将在这里动态生成 -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 讨论区卡片 -->
+        <div class="bg-white rounded-xl card-shadow p-5">
+          <h2 class="text-lg font-bold text-neutral-600 mb-4 flex items-center">
+            <i class="fa fa-comments text-primary mr-2"></i>
+            讨论区
+          </h2>
+          <div class="flex flex-col h-80">
+            <!-- 讨论内容 -->
+            <div id="chatMessages" class="flex-grow overflow-y-auto p-3 bg-neutral-50 rounded-lg mb-4 space-y-3">
+              <div class="text-center text-neutral-400 text-sm py-4">
+                开始讨论吧！分享你的策略
+              </div>
+            </div>
+            <!-- 发送消息 -->
+            <div class="flex space-x-3">
+              <input 
+                type="text" 
+                id="chatInput" 
+                class="flex-grow px-4 py-2 border border-neutral-200 rounded-lg input-focus transition-all"
+                placeholder="输入你的想法..."
+              >
+              <button id="sendChatBtn" class="bg-primary text-white px-4 py-2 rounded-lg btn-hover">
+                <i class="fa fa-paper-plane"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- 页脚 -->
+  <footer class="bg-white card-shadow py-6 mt-10">
+    <div class="container mx-auto px-4 text-center text-neutral-400 text-sm">
+      <p>© 2025 数字竞猜游戏 | 设计与开发</p>
+      <p class="mt-1">数据仅保存在本地，刷新页面后不会丢失</p>
+    </div>
+  </footer>
+
+  <!-- 帮助模态框 -->
+  <div id="helpModal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center hidden">
+    <div class="bg-white rounded-xl card-shadow w-full max-w-md mx-4 p-6 transform transition-all scale-95 opacity-0" id="modalContent">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-xl font-bold text-neutral-600">游戏帮助</h3>
+        <button id="closeModalBtn" class="text-neutral-400 hover:text-neutral-600 transition-colors">
+          <i class="fa fa-times text-xl"></i>
+        </button>
+      </div>
+      <div class="space-y-4 text-neutral-500">
+        <div>
+          <h4 class="font-bold text-neutral-600 mb-1">如何获胜？</h4>
+          <p>选择一个数字，使其最接近所有提交数字平均值的一半。这是一个需要策略和心理博弈的游戏！</p>
+        </div>
+        <div>
+          <h4 class="font-bold text-neutral-600 mb-1">数据保存</h4>
+          <p>所有提交的数字和讨论内容都会保存在本地浏览器中，刷新页面不会丢失数据。</p>
+        </div>
+        <div>
+          <h4 class="font-bold text-neutral-600 mb-1">修改提交</h4>
+          <p>一旦提交数字后，无法修改。请仔细思考后再提交。</p>
+        </div>
+      </div>
+      <button id="confirmModalBtn" class="w-full mt-6 bg-primary text-white py-2 rounded-lg font-medium btn-hover">
+        我知道了
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // 数据存储结构
+    let gameData = JSON.parse(localStorage.getItem('numberGuessGame')) || {
+      participants: [],  // 参与者列表: { id, username, studentId, number, timestamp }
+      messages: [],      // 讨论消息: { id, username, content, timestamp }
+      submitted: false   // 当前用户是否已提交
+    };
+
+    // DOM 元素
+    const numberInput = document.getElementById('numberInput');
+    const numberSlider = document.getElementById('numberSlider');
+    const numberValue = document.getElementById('numberValue');
+    const submitBtn = document.getElementById('submitBtn');
+    const submitStatus = document.getElementById('submitStatus');
+    const submittedNumber = document.getElementById('submittedNumber');
+    const usernameInput = document.getElementById('username');
+    const studentIdInput = document.getElementById('studentId');
+    const participantCount = document.getElementById('participantCount');
+    const averageValue = document.getElementById('averageValue');
+    const targetValue = document.getElementById('targetValue');
+    const winnerSection = document.getElementById('winnerSection');
+    const winnerResult = document.getElementById('winnerResult');
+    const winningNumber = document.getElementById('winningNumber');
+    const winnerCount = document.getElementById('winnerCount');
+    const winnerList = document.getElementById('winnerList');
+    const chatInput = document.getElementById('chatInput');
+    const sendChatBtn = document.getElementById('sendChatBtn');
+    const chatMessages = document.getElementById('chatMessages');
+    const helpBtn = document.getElementById('helpBtn');
+    const helpModal = document.getElementById('helpModal');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+    const confirmModalBtn = document.getElementById('confirmModalBtn');
+    const modalContent = document.getElementById('modalContent');
+    const themeToggle = document.getElementById('themeToggle');
+
+    // 初始化图表
+    const ctx = document.getElementById('numberDistributionChart').getContext('2d');
+    let distributionChart = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: Array.from({length: 101}, (_, i) => i),
+        datasets: [{
+          label: '数字分布',
+          data: Array(101).fill(0),
+          backgroundColor: 'rgba(22, 93, 255, 0.6)',
+          borderColor: 'rgba(22, 93, 255, 1)',
+          borderWidth: 1,
+          borderRadius: 4,
+          barPercentage: 0.8
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          y: {
+            beginAtZero: true,
+            title: {
+              display: true,
+              text: '选择人数'
+            }
+          },
+          x: {
+            title: {
+              display: true,
+              text: '选择的数字'
+            },
+            ticks: {
+              maxTicksLimit: 10
+            }
+          }
+        },
+        plugins: {
+          legend: {
+            display: false
+          },
+          tooltip: {
+            callbacks: {
+              label: function(context) {
+                return `选择人数: ${context.raw}`;
+              }
+            }
+          }
+        }
+      }
+    });
+
+    // 初始化页面
+    function initPage() {
+      // 加载参与者数据
+      updateParticipantStats();
+      // 加载讨论消息
+      loadChatMessages();
+      // 检查当前用户是否已提交
+      if (gameData.submitted) {
+        const currentUser = gameData.participants.find(p => p.isCurrentUser);
+        if (currentUser) {
+          usernameInput.value = currentUser.username;
+          studentIdInput.value = currentUser.studentId || '';
+          numberInput.value = currentUser.number;
+          numberSlider.value = currentUser.number;
+          numberValue.textContent = `当前选择：${currentUser.number}`;
+          
+          // 禁用输入和提交按钮
+          usernameInput.disabled = true;
+          studentIdInput.disabled = true;
+          numberInput.disabled = true;
+          numberSlider.disabled = true;
+          submitBtn.disabled = true;
+          submitBtn.classList.remove('bg-primary');
+          submitBtn.classList.add('bg-neutral-300');
+          
+          // 显示提交状态
+          submitStatus.classList.remove('hidden');
+          submittedNumber.textContent = currentUser.number;
+        }
+      }
+
+      // 检查是否有足够的参与者来计算结果
+      if (gameData.participants.length >= 2) {
+        calculateWinners();
+      }
+    }
+
+    // 更新参与者统计信息
+    function updateParticipantStats() {
+      // 更新参与人数
+      participantCount.textContent = gameData.participants.length;
+
+      // 计算平均值和目标值
+      if (gameData.participants.length > 0) {
+        const sum = gameData.participants.reduce((total, participant) => total + participant.number, 0);
+        const average = (sum / gameData.participants.length).toFixed(2);
+        const target = (average / 2).toFixed(2);
+        
+        averageValue.textContent = average;
+        targetValue.textContent = target;
+      } else {
+        averageValue.textContent = '--';
+        targetValue.textContent = '--';
+      }
+
+      // 更新图表数据
+      const distributionData = Array(101).fill(0);
+      gameData.participants.forEach(participant => {
+        distributionData[participant.number]++;
+      });
+      distributionChart.data.datasets[0].data = distributionData;
+      distributionChart.update();
+    }
+
+    // 计算获胜者
+    function calculateWinners() {
+      if (gameData.participants.length === 0) return;
+
+      // 计算平均值和目标值
+      const sum = gameData.participants.reduce((total, participant) => total + participant.number, 0);
+      const average = sum / gameData.participants.length;
+      const target = average / 2;
+
+      // 找到最接近目标值的数字
+      let minDifference = Infinity;
+      let winningNumberValue = null;
+
+      gameData.participants.forEach(participant => {
+        const difference = Math.abs(participant.number - target);
+        if (difference < minDifference) {
+          minDifference = difference;
+          winningNumberValue = participant.number;
+        }
+      });
+
+      // 收集所有获胜者
+      const winners = gameData.participants.filter(participant => 
+        Math.abs(participant.number - target) === minDifference
+      );
+
+      // 更新获胜结果显示
+      winningNumber.textContent = winningNumberValue;
+      winnerCount.textContent = winners.length;
+      
+      // 清空并重建获胜者列表
+      winnerList.innerHTML = '';
+      winners.forEach((winner, index) => {
+        const winnerItem = document.createElement('div');
+        winnerItem.className = `flex items-center justify-between p-2 border-b border-neutral-100 ${index === winners.length - 1 ? 'border-b-0' : ''}`;
+        winnerItem.innerHTML = `
+          <div class="flex items-center">
+            <i class="fa fa-user-circle text-primary mr-2"></i>
+            <span class="font-medium">${winner.username}</span>
+            ${winner.studentId ? `<span class="text-neutral-400 text-sm ml-2">(${winner.studentId})</span>` : ''}
+          </div>
+          <span class="text-secondary font-bold">${winner.number}</span>
+        `;
+        winnerList.appendChild(winnerItem);
+      });
+
+      // 显示获胜结果
+      winnerResult.classList.remove('hidden');
+    }
+
+    // 加载讨论消息
+    function loadChatMessages() {
+      if (gameData.messages.length === 0) {
+        chatMessages.innerHTML = '<div class="text-center text-neutral-400 text-sm py-4">开始讨论吧！分享你的策略</div>';
+        return;
+      }
+
+      chatMessages.innerHTML = '';
+      gameData.messages.forEach(message => {
+        addChatMessage(message.username, message.content, message.timestamp);
+      });
+
+      // 滚动到底部
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    // 添加聊天消息
+    function addChatMessage(username, content, timestamp) {
+      const messageElement = document.createElement('div');
+      
+      // 格式化时间
+      const date = new Date(timestamp);
+      const timeStr = `${date.getHours().toString().padStart(2, '0')}:${date.getMinutes().toString().padStart(2, '0')}`;
+      
+      messageElement.className = 'flex space-x-3 animate-fadeIn';
+      messageElement.innerHTML = `
+        <div class="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center flex-shrink-0">
+          <span class="text-primary font-medium">${username.charAt(0).toUpperCase()}</span>
+        </div>
+        <div class="flex-grow">
+          <div class="flex items-center space-x-2">
+            <span class="font-medium text-neutral-600">${username}</span>
+            <span class="text-xs text-neutral-400">${timeStr}</span>
+          </div>
+          <div class="bg-neutral-100 rounded-lg px-3 py-2 mt-1 text-neutral-500">
+            ${escapeHtml(content)}
+          </div>
+        </div>
+      `;
+      
+      chatMessages.appendChild(messageElement);
+    }
+
+    // HTML 转义
+    function escapeHtml(unsafe) {
+      return unsafe
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    // 保存数据到本地存储
+    function saveData() {
+      localStorage.setItem('numberGuessGame', JSON.stringify(gameData));
+    }
+
+    // 事件监听 - 数字输入和滑块同步
+    numberInput.addEventListener('input', function() {
+      const value = parseInt(this.value) || 0;
+      const clampedValue = Math.max(0, Math.min(100, value));
+      
+      numberSlider.value = clampedValue;
+      numberValue.textContent = `当前选择：${clampedValue}`;
+      this.value = clampedValue;
+    });
+
+    numberSlider.addEventListener('input', function() {
+      const value = parseInt(this.value);
+      numberInput.value = value;
+      numberValue.textContent = `当前选择：${value}`;
+    });
+
+    // 事件监听 - 提交数字
+    submitBtn.addEventListener('click', function() {
+      const username = usernameInput.value.trim();
+      const studentId = studentIdInput.value.trim();
+      const number = parseInt(numberInput.value);
+
+      // 验证输入
+      if (!username) {
+        alert('请输入你的昵称');
+        usernameInput.focus();
+        return;
+      }
+
+      if (isNaN(number) || number < 0 || number > 100) {
+        alert('请输入 0-100 之间的有效整数');
+        numberInput.focus();
+        return;
+      }
+
+      // 检查是否已提交
+      if (gameData.submitted) {
+        alert('你已经提交过数字了，无法再次提交');
+        return;
+      }
+
+      // 添加参与者
+      const participant = {
+        id: Date.now().toString(),
+        username,
+        studentId,
+        number,
+        timestamp: Date.now(),
+        isCurrentUser: true  // 标记为当前用户
+      };
+
+      // 移除之前可能存在的当前用户标记
+      gameData.participants.forEach(p => p.isCurrentUser = false);
+      
+      gameData.participants.push(participant);
+      gameData.submitted = true;
+
+      // 保存数据
+      saveData();
+
+      // 更新页面
+      updateParticipantStats();
+      
+      // 禁用输入和提交按钮
+      usernameInput.disabled = true;
+      studentIdInput.disabled = true;
+      numberInput.disabled = true;
+      numberSlider.disabled = true;
+      submitBtn.disabled = true;
+      submitBtn.classList.remove('bg-primary');
+      submitBtn.classList.add('bg-neutral-300');
+      
+      // 显示提交状态
+      submitStatus.classList.remove('hidden');
+      submittedNumber.textContent = number;
+
+      // 如果有足够的参与者，计算获胜者
+      if (gameData.participants.length >= 2) {
+        calculateWinners();
+      }
+
+      // 显示成功提示
+      alert('提交成功！你的数字已记录');
+    });
+
+    // 事件监听 - 发送聊天消息
+    sendChatBtn.addEventListener('click', sendChatMessage);
+    chatInput.addEventListener('keypress', function(e) {
+      if (e.key === 'Enter') {
+        sendChatMessage();
+      }
+    });
+
+    function sendChatMessage() {
+      const content = chatInput.value.trim();
+      const username = usernameInput.value.trim() || '匿名用户';
+
+      if (!content) return;
+
+      // 创建消息对象
+      const message = {
+        id: Date.now().toString(),
+        username,
+        content,
+        timestamp: Date.now()
+      };
+
+      // 添加到消息列表
+      gameData.messages.push(message);
+      
+      // 保存数据
+      saveData();
+
+      // 清空输入框
+      chatInput.value = '';
+
+      // 更新聊天界面
+      if (gameData.messages.length === 1) {
+        chatMessages.innerHTML = '';
+      }
+      addChatMessage(username, content, Date.now());
+      
+      // 滚动到底部
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    // 事件监听 - 帮助模态框
+    helpBtn.addEventListener('click', function() {
+      helpModal.classList.remove('hidden');
+      setTimeout(() => {
+        modalContent.classList.remove('scale-95', 'opacity-0');
+        modalContent.classList.add('scale-100', 'opacity-100');
+      }, 10);
+    });
+
+    function closeModal() {
+      modalContent.classList.remove('scale-100', 'opacity-100');
+      modalContent.classList.add('scale-95', 'opacity-0');
+      setTimeout(() => {
+        helpModal.classList.add('hidden');
+      }, 300);
+    }
+
+    closeModalBtn.addEventListener('click', closeModal);
+    confirmModalBtn.addEventListener('click', closeModal);
+    helpModal.addEventListener('click', function(e) {
+      if (e.target === helpModal) {
+        closeModal();
+      }
+    });
+
+    // 事件监听 - 主题切换
+    themeToggle.addEventListener('click', function() {
+      const icon = this.querySelector('i');
+      if (icon.classList.contains('fa-moon-o')) {
+        icon.classList.remove('fa-moon-o');
+        icon.classList.add('fa-sun-o');
+        document.body.classList.add('dark-mode');
+      } else {
+        icon.classList.remove('fa-sun-o');
+        icon.classList.add('fa-moon-o');
+        document.body.classList.remove('dark-mode');
+      }
+    });
+
+    // 初始化页面
+    document.addEventListener('DOMContentLoaded', initPage);
+
+    // 添加动画样式
+    const style = document.createElement('style');
+    style.textContent = `
+      @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      .animate-fadeIn {
+        animation: fadeIn 0.3s ease forwards;
+      }
+      .dark-mode {
+        --tw-bg-opacity: 1;
+        background-color: rgb(17 24 39 / var(--tw-bg-opacity));
+        color: rgb(243 244 246);
+      }
+      .dark-mode .bg-white {
+        background-color: rgb(31 41 55);
+      }
+      .dark-mode .bg-neutral-100 {
+        background-color: rgb(55 65 81);
+      }
+      .dark-mode .bg-neutral-50 {
+        background-color: rgb(31 41 55);
+      }
+      .dark-mode .text-neutral-600 {
+        color: rgb(243 244 246);
+      }
+      .dark-mode .text-neutral-500 {
+        color: rgb(209 213 219);
+      }
+      .dark-mode .text-neutral-400 {
+        color: rgb(156 163 175);
+      }
+      .dark-mode .border-neutral-200 {
+        border-color: rgb(55 65 81);
+      }
+      .dark-mode .border-neutral-100 {
+        border-color: rgb(55 65 81);
+      }
+    `;
+    document.head.appendChild(style);
+  </script>
+</body>
+</html>
